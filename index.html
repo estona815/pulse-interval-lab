@@ -86,6 +86,26 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <small>Counts use the 0.01 ms slider grid. They are not probabilities.</small></section>
 <div class="row edge"><b>Try C and D · Both switch to 0.1 ms</b>
 <div><button data-t="1385">C · 13.85 ms</button> <button data-t="1394">D · 13.94 ms</button></div></div></article>
+<details id="clocks"><summary>Two timestamps · Does 13.8 ms always mean firing?</summary>
+<article>
+<p>In this separate experiment, the clock rounds to the nearest 0.1 ms, with ties up. The model cutoff stays at 13.86294… ms.</p>
+<div class="grid">
+<div class="box"><small>Round the gap once</small><strong>13.8 ms → fires</strong>From 13.75 up to but excluding 13.85 ms. Even the upper bound is below the cutoff.</div>
+<div class="box mixed"><small>Round both times first</small><strong>13.8 ms → uncertain</strong>14.8 − 1.0 gives the same number. The true gap can be anywhere between 13.70 and 13.90 ms, excluding both ends.</div>
+</div>
+<p>Try both pairs. Only the second pulse moves, by 0.01 ms. Watch which reading changes.</p>
+<div class="row"><button type="button" data-pair="1482">Pair A · 14.82 ms</button><button type="button" data-pair="1483">Pair B · 14.83 ms</button></div>
+<div class="grid">
+<label>First pulse · <output id="firstTime" for="timeA"></output><input id="timeA" type="range" min="95" max="104" value="96"></label>
+<label>Second pulse · <output id="secondTime" for="timeB"></output><input id="timeB" type="range" min="1475" max="1484" value="1482"></label>
+</div>
+<div class="box" id="pairBox" aria-live="polite"><small>Exact gap and model outcome</small>
+<strong id="pairResult"></strong>
+<div id="directGap"></div><div id="stampGap"></div></div>
+<p>Every slider pair gives the same two timestamps. The first time rounds to 1.0 ms over [0.95, 1.05), the second to 14.8 ms over [14.75, 14.85). Subtracting can combine errors in opposite directions. Neither extreme is attainable because each requires one excluded endpoint.</p>
+<small>Synthetic grid · 0.01 ms steps</small>
+<p id="pairCount"></p>
+</article></details>
 <details id="zoom"><summary>Between ticks · Can all ten settings fire and still leave doubt?</summary>
 <article>
 <p>Keep the reading at <b>13.9 ms</b>. Only this experiment changes the decay time constant τ. The main lab stays at 20 ms.</p>
@@ -107,4 +127,29 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <p>Only the timing report changes. The model assumes fixed instantaneous voltage jumps and stops at the second input. It omits noise, reset dynamics and biological variability. No recordings, medical predictions or measured learning gains.</p>
 <p>Model basis · Gerstner et al., <a href="https://neuronaldynamics.epfl.ch/online/Ch1.S3.html">Neuronal Dynamics §1.3</a>. Values and rounding exercise are illustrative. OpenAI Codex developed the code, examples, tests and text.</p></details>
 <footer>Teaching model · All calculations run in this browser.</footer></main>
-<script src="model.js"></script><script src="ui.js"></script></body></html>
+<script src="model.js"></script><script src="ui.js"></script><script>
+(()=>{
+ const byId=id=>document.getElementById(id), a=byId('timeA'), b=byId('timeB');
+ const pairs=document.querySelectorAll('[data-pair]');
+ function updatePair(){
+  const x=+a.value,y=+b.value,g=y-x,hit=trial(g/100).fires;
+  for(const [el,id] of [[a,'firstTime'],[b,'secondTime']]){
+   const value=(el.value/100).toFixed(2)+' ms';
+   el.setAttribute('aria-valuetext',value);
+   byId(id).value=value;
+  }
+  for(const btn of pairs)btn.setAttribute('aria-pressed',x===96 && y===+btn.dataset.pair);
+  const rounded=t=>observe(t,10).report.toFixed(1);
+  byId('pairBox').classList.toggle('mixed',!hit);
+  byId('pairResult').textContent=(g/100).toFixed(2)+' ms · '+(hit?'Fires':'Below threshold');
+  byId('directGap').textContent='Gap rounded once = '+rounded(g)+' ms';
+  byId('stampGap').textContent='Timestamps: '+rounded(y)+' − '+rounded(x)+' = '+(rounded(y)-rounded(x)).toFixed(1)+' ms';
+ }
+ for(const btn of pairs)btn.onclick=()=>{a.value=96;b.value=btn.dataset.pair;updatePair()};
+ a.oninput=b.oninput=updatePair;
+ let misses=0;
+ for(let i=95;i<=104;i++)for(let j=1475;j<=1484;j++)if(!trial((j-i)/100).fires)misses++;
+ byId('pairCount').textContent=misses+' of 100 slider pairs fall below threshold. Calling all 100 firing based on 13.8 ms alone would miss these cases. This count describes the grid, not a probability.';
+ updatePair();
+})();
+</script></body></html>
