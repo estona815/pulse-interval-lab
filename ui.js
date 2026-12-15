@@ -4,7 +4,7 @@ function draw(){
  const say=f=>f?'Fires':'Below threshold';
  const ms=x=>x.toFixed(u===100?0:1)+' ms';
  el('value').textContent=g.toFixed(2)+' ms';
- el('gap').setAttribute('aria-valuetext',el('value').textContent);
+
  el('actual').textContent=g.toFixed(2)+' ms · '+say(v.fires);
  el('voltage').textContent=v.peak.toFixed(4)+' mV above rest · threshold 6 mV';
  el('reading').textContent='Recorded gap · '+ms(r.report);
@@ -26,6 +26,20 @@ function draw(){
   b.setAttribute('aria-pressed',String(!b.hidden && t===k));
   b.onclick=b.hidden?null:()=>{el('gap').value=k;draw()};
  }
+ const detail=el('detail');
+ detail.hidden=!mixed;
+ if(mixed){
+  const left=lo+fired-1;
+  detail.style.setProperty('--split',((v.limit*100-left)*100)+'%');
+  el('cut').textContent=v.limit.toFixed(5);
+  detail.querySelectorAll('.pair span').forEach((label,i)=>{
+   const k=left+i, selected=t===k;
+   label.replaceChildren((k/100).toFixed(2)+' ms',document.createElement('br'),say(trial(k/100).fires));
+   label.classList.toggle('on',selected);
+   detail.querySelectorAll('i')[i].classList.toggle('on',selected);
+  });
+ }
+ el('gap').setAttribute('aria-valuetext',g.toFixed(2)+' ms, '+say(v.fires)+'. Recorded as '+ms(r.report)+': '+r.label);
  const pad=u/200;
  const a=Math.max(0,Math.min(r.low,v.limit)-pad),z=Math.min(40,Math.max(r.high,v.limit)+pad);
  const x=n=>14+532*(n-a)/(z-a),c=x(v.limit);

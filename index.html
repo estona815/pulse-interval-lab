@@ -41,7 +41,17 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
  #explain{grid-column:2;grid-row:2/4;margin:0;align-self:center}
  #quiz>.row:last-child{grid-column:2;grid-row:4;align-self:center}
 }
-#zoom article{margin-top:10px}#tail{position:relative;height:40px;background:#ffcb94;margin:10px 0 4px}#green{height:100%;background:#8fcab7}#tail i{position:absolute;left:90%;top:0;height:100%;border-left:3px dashed #103f3e}#tail+.row{font-size:13px}#zoom button{flex:1;font-variant-numeric:tabular-nums}</style></head><body><main>
+#zoom article{margin-top:10px}#tail{position:relative;height:40px;background:#ffcb94;margin:10px 0 4px}#green{height:100%;background:#8fcab7}#tail i{position:absolute;left:90%;top:0;height:100%;border-left:3px dashed #103f3e}#tail+.row{font-size:13px}#zoom button{flex:1;font-variant-numeric:tabular-nums}#detail{background:#f4f7f6;border-radius:10px;margin:10px 0;padding:12px;font-size:15px;font-variant-numeric:tabular-nums}
+#detail .pair{display:flex;justify-content:space-between;gap:12px;line-height:1.35}
+#detail .pair span:last-child{text-align:right}
+#detail .track{position:relative;height:10px;background:linear-gradient(to right,#8fcab7 var(--split),#dae1e4 var(--split));margin:14px 7px;border:1px solid #536965;border-radius:2px}
+#detail .track:before{position:absolute;content:'';left:var(--split);height:24px;top:-8px;border-left:2px dashed}
+#detail i{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;border:2px solid #124943;background:white}
+#detail i:last-child{left:100%}
+#detail i:first-child{left:0}
+#detail i.on{background:#124943;outline:2px solid #124943;outline-offset:2px}
+#detail span.on{font-weight:bold;text-decoration:underline;text-underline-offset:3px}
+</style></head><body><main>
 <header><b>Pulse Interval Lab</b>
 <button id="practice">Predict from the readout →</button>
 <dialog id="quiz" aria-labelledby="question">
@@ -68,6 +78,11 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <section id="proof"><b>What can the same reading hide?</b>
 <p id="count" aria-live="polite"></p>
 <div id="edges"><button id="last">Last firing gap</button><button id="next">First gap below threshold</button></div>
+<div id="detail" hidden>
+<b>One slider step</b> · Cutoff ≈ <span id="cut"></span> ms
+<div class="track" aria-hidden="true"><i></i><i></i></div>
+<div class="pair"><span></span><span></span></div>
+</div>
 <small>Counts use the 0.01 ms slider grid. They are not probabilities.</small></section>
 <div class="row edge"><b>Try C and D · Both switch to 0.1 ms</b>
 <div><button data-t="1385">C · 13.85 ms</button> <button data-t="1394">D · 13.94 ms</button></div></div></article>

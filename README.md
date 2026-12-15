@@ -32,6 +32,8 @@ Model reference: Gerstner, Kistler, Naud & Paninski, [Neuronal Dynamics §1.3](h
 
 Select C. In the 13.9 ms bin the slider admits ten settings from 13.85 through 13.94. Two fire and eight do not. Click Last firing gap, then First non-firing gap. The input moves from 13.86 to 13.87 ms. The rounded reading stays at 13.9 ms while the model outcome changes. With the same input, switch to 1 ms. Now 37 of the 100 compatible settings fire. The continuous interval drives the verdict. Counting equally spaced slider positions says nothing about which delays occur in nature.
 
+The one-step inset magnifies only the two adjacent slider settings around the cutoff. The dashed line marks the computed cutoff. A filled dot and underlined label identify a selected endpoint. The main plot still shows the full rounding interval.
+
 The boundary controls disappear if all compatible slider positions agree. A and B retain the chosen display resolution. C and D set it to 0.1 ms. Return to 1 ms manually to repeat the opening comparison.
 
 Run python3 -B test_bins.py to compare all 442 rounded bins with independent decimal calculations.
