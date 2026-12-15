@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse Interval Lab · The missing decimal</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ef;color:#122e36;font:16px/1.48 system-ui;margin:0}
+main{max-width:1050px;margin:auto;padding:24px 4%}header,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header{border-bottom:1px solid #bfc9c5;padding-bottom:12px}small,dt{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+h1{font:normal clamp(36px,5vw,60px)/1.05 Georgia,serif;letter-spacing:-.035em;margin:26px 0 10px}p{margin:8px 0 16px}button,select{font:inherit;border:1px solid #9baea9;background:white;color:inherit;padding:9px 14px;border-radius:9px;cursor:pointer}button[aria-pressed=true],button:hover{background:#124943;color:white}
+article{background:white;padding:clamp(14px,2.4vw,28px);border-radius:18px;border:1px solid #d4ddd8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.box{padding:16px;border-radius:12px;background:#e7f3ee}.mixed{background:#ffedcf;color:#633811}
+strong{font-size:clamp(21px,3vw,30px);display:block;letter-spacing:-.025em}input{width:100%;accent-color:#17614c;height:26px;margin:8px 0}
+svg{width:100%;display:block}details{padding:14px 0;border-bottom:1px solid #bfc9c5}summary{cursor:pointer;font-weight:650}a{color:#155c55}output{font-variant-numeric:tabular-nums}#why{margin:0}#scale{max-width:640px;margin:auto}footer{margin:18px 0;font-size:14px}label{font-weight:600}
+@media(max-width:610px){.grid{grid-template-columns:1fr;gap:8px}.box{padding:11px}main{padding:14px}button,select{padding:8px}header small{font-size:10px}svg text{font-size:18px}}
+.edge{margin-top:14px;border-top:1px solid #d4ddd8;padding-top:12px}.edge button{font-size:14px;padding:8px}button:focus-visible,select:focus-visible{outline:3px solid #aa5300;outline-offset:2px}#proof{border-top:1px solid #c6d3ce;padding-top:12px;margin-top:12px}
+#proof p{margin:5px 0 9px}#proof small{letter-spacing:0;font-size:14px;text-transform:none}
+#edges{display:flex;gap:8px;flex-wrap:wrap}#edges button{flex:1 1 155px;font-size:16px;padding:8px}
+
+#practice{background:#124943;color:white;border:none;font-weight:650}
+dialog{color:inherit;background:#fafaf6;border:0;border-radius:18px;padding:clamp(14px,4vw,32px);width:min(520px,93vw)}
+dialog::backdrop{background:#102e34}
+dialog h2{font:normal clamp(26px,5vw,36px)/1.1 Georgia;margin:18px 0}
+#instrument{padding:17px;background:#103f3e;color:white;border-radius:12px;margin:12px 0}
+#instrument strong{font:500 40px/1.2 ui-monospace,monospace;color:#a4f6cd}
+#choices{display:grid;gap:7px}
+#choices button{text-align:left}
+#explain{padding:12px;background:#e7f3ee;border-radius:10px}
+dialog button:disabled{opacity:.76;cursor:default}
+dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
+#more{background:#124943;color:white}
+
+@media (min-width:560px) and (max-height:540px){
+ #quiz[open]{display:grid;grid-template-columns:42% 1fr;gap:6px 14px;width:min(94vw,800px);padding:12px 16px;max-height:96vh;font-size:14px;line-height:1.3}
+ #quiz>.row:first-child{grid-column:1/-1}
+ #quiz button{padding:6px 10px;min-height:36px}
+ #quiz h2{font-size:21px;margin:0;align-self:center}
+ #instrument{grid-column:1;grid-row:3;padding:9px 12px}
+ #instrument small{font-size:10px}
+ #instrument strong{font-size:30px;display:block}
+ #quiz #rule{grid-column:1;grid-row:4;margin:0;font-size:13px}
+ #choices{grid-column:2;grid-row:2/5;align-self:center}
+ #choices:has(button:disabled){display:none}
+ #explain{grid-column:2;grid-row:2/4;margin:0;align-self:center}
+ #quiz>.row:last-child{grid-column:2;grid-row:4;align-self:center}
+}
+#zoom article{margin-top:10px}#tail{position:relative;height:40px;background:#ffcb94;margin:10px 0 4px}#green{height:100%;background:#8fcab7}#tail i{position:absolute;left:90%;top:0;height:100%;border-left:3px dashed #103f3e}#tail+.row{font-size:13px}#zoom button{flex:1;font-variant-numeric:tabular-nums}</style></head><body><main>
+<header><b>Pulse Interval Lab</b>
+<button id="practice">Predict from the readout →</button>
+<dialog id="quiz" aria-labelledby="question">
+<div class="row"><small id="progress"></small><button id="exit">Back to lab</button></div>
+<h2 id="question">What can this display prove?</h2>
+<div id="instrument"><small>Rounded gap between pulses</small><strong id="report"></strong><span id="precision"></span></div>
+<p id="rule">The model fires at gaps up to 20 ln 2 ms (≈ 13.86294 ms). Halfway values round up.</p>
+<div id="choices"><button aria-describedby="progress instrument rule">It must fire</button><button aria-describedby="progress instrument rule">It must stay below threshold</button><button aria-describedby="progress instrument rule">Either outcome is possible</button></div>
+<p id="explain" role="status" hidden></p>
+<div class="row"><button id="more" aria-describedby="explain" hidden></button><button id="explore" hidden>Inspect in lab</button></div>
+</dialog>
+</header>
+<h1>Can 14 ms tell us if it fired?</h1>
+<p>Two identical pulses reach a model neuron. Try A, then B. Watch the recorded gap as the response changes.</p>
+<article>
+<div class="row"><div><button data-t="1360">A · 13.6 ms</button> <button data-t="1440">B · 14.4 ms</button></div>
+<label>Round to <select id="unit"><option value="100">1 ms</option><option value="10">0.1 ms</option></select></label></div>
+<div class="grid" aria-live="polite"><div class="box"><small>Exact gap · model outcome</small><strong id="actual"></strong><span id="voltage"></span></div>
+<div class="box" id="decision"><small id="reading"></small><strong id="verdict"></strong><span id="range"></span></div></div>
+<div id="scale"><svg viewBox="0 0 560 132" role="img" aria-label="Zoom around the threshold. The outlined interval shows compatible input gaps. The dot shows the exact simulated gap."></svg></div>
+<div class="row"><label for="gap">Exact gap · 0 to 40 ms</label><b><output id="value" for="gap"></output></b></div>
+<input type="range" min="0" max="4000" step="1" value="1360" id="gap">
+<p id="why"></p>
+<section id="proof"><b>What can the same reading hide?</b>
+<p id="count" aria-live="polite"></p>
+<div id="edges"><button id="last">Last firing gap</button><button id="next">First gap below threshold</button></div>
+<small>Counts use the 0.01 ms slider grid. They are not probabilities.</small></section>
+<div class="row edge"><b>Try C and D · Both switch to 0.1 ms</b>
+<div><button data-t="1385">C · 13.85 ms</button> <button data-t="1394">D · 13.94 ms</button></div></div></article>
+<details id="zoom"><summary>Between ticks · Can all ten settings fire and still leave doubt?</summary>
+<article>
+<p>Keep the reading at <b>13.9 ms</b>. Only this experiment changes the decay time constant τ. The main lab stays at 20 ms.</p>
+<div class="row" role="group" aria-label="Decay time constant"><button data-tau="20.12">τ 20.12 ms</button><button data-tau="20.13">τ 20.13 ms</button></div>
+<div aria-live="polite"><div class="grid"><div class="box"><small>0.01 ms slider</small><strong id="sample"></strong></div><div class="box" id="band"><small>Continuous interval</small><strong id="continuous"></strong></div></div>
+<b>Zoom into the last 0.01 ms</b>
+<div id="tail" aria-hidden="true"><div id="green"></div><i></i></div>
+<div class="row"><span>13.94 included</span><span>13.95 excluded</span></div>
+<p id="witness"></p><p id="reason"></p></div>
+<small>Why the counts agree</small>
+<p>The ten settings run from 13.85 to 13.94 ms. The dashed line at 13.949 ms falls between ticks and still rounds to 13.9. Green means firing. Orange means below threshold.</p>
+<p>For each τ, the last firing gap is τ ln 2. Compare that cutoff with the entire interval [13.85, 13.95) ms. This is a synthetic sensitivity check, with no measured biological parameters.</p>
+</article></details>
+
+<details><summary>Why does the outcome flip near 13.863 ms?</summary>
+<p>Each input adds 4 mV above rest. Between them, the first contribution leaks away with a 20 ms time constant. Just after the second input the voltage above rest is 4 + 4 exp(−gap / 20) mV. We count equality with 6 mV as firing. Solving gives a cutoff of 20 ln 2 ms. Decisions use the unrounded cutoff.</p>
+<p>We round the elapsed gap once, with ties going up. Every gap in the displayed interval is possible. The upper end is excluded unless clipped to 40 ms. The peak decreases with the gap, so checking both bounds suffices. These are possibilities without assigned probabilities.</p></details>
+<details><summary>What can a student check?</summary><p>Try A and B at 1 ms resolution. Treating the report as exact gives the same answer twice. Now switch to 0.1 ms and repeat. Can a finer display still hide a threshold crossing? C and D switch to 0.1 ms automatically. Both report 13.9 ms.</p>
+<p>Only the timing report changes. The model assumes fixed instantaneous voltage jumps and stops at the second input. It omits noise, reset dynamics and biological variability. No recordings, medical predictions or measured learning gains.</p>
+<p>Model basis · Gerstner et al., <a href="https://neuronaldynamics.epfl.ch/online/Ch1.S3.html">Neuronal Dynamics §1.3</a>. Values and rounding exercise are illustrative. OpenAI Codex developed the code, examples, tests and text.</p></details>
+<footer>Teaching model · All calculations run in this browser.</footer></main>
+<script src="model.js"></script><script src="ui.js"></script></body></html>
