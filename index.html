@@ -60,6 +60,12 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 #map .chosen{outline:2px solid #112c4a;outline-offset:1px}
 #joint small{display:block;color:#344e60;font-size:.87rem}
 #joint button{margin:4px 0}
+#precisionTest{margin:16px 0 4px;padding:14px;border:1px solid #aac9ca;border-radius:14px;background:white;color:#17344a}
+#precisionTest h3{margin:0;font-size:1.1rem}
+#precisionTest p{margin:8px 0}
+#precisionTest button{margin:3px 0}
+#precisionTest [aria-pressed=true]{background:#17344a;color:white}
+#precisionResult{display:block;margin-top:12px}
 </style></head><body><main>
 <header><b>Pulse Interval Lab</b>
 <button id="practice">Predict from the readout →</button>
@@ -125,6 +131,18 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <p id="jointRange"></p>
 <small>Counts refer to these 100 slider pairs. The interval includes times between ticks. Neither gives a probability.</small>
 </div>
+<section id="precisionTest" aria-labelledby="precisionTitle">
+<h3 id="precisionTitle">What if the slider value were a rounded reading?</h3>
+<p>Keep the exact pair above. Imagine a separate instrument that rounds its gap once, halfway up. Ignore the two clock readings for this test.</p>
+<div role="group" aria-label="Direct gap resolution">
+<button type="button" data-precision="2" aria-pressed="true">0.01 ms</button>
+<button type="button" data-precision="3" aria-pressed="false">0.001 ms</button>
+</div>
+<div role="status" aria-atomic="true">
+<strong id="precisionResult"></strong>
+<p id="precisionRange"></p><p id="precisionWhy"></p>
+</div>
+</section>
 <p id="pairCount"></p>
 </article></details>
 <details id="zoom"><summary>Between ticks · Can all ten settings fire and still leave doubt?</summary>
@@ -181,6 +199,25 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
   switcher.onclick=opposite?()=>{a.value=opposite.first;b.value=opposite.last;updatePair()}:null;
  }
  byId('settled').onclick=()=>{a.value=100;b.value=1480;updatePair()};
+ let precision=2;
+ const buttons=document.querySelectorAll('[data-precision]');
+ function precisionReport(){
+  // Endpoints in 0.0001 ms units. Slider gaps are exact hundredths.
+  const center=(+b.value-Number(a.value))*100;
+  const half=precision===2?50:5;
+  const low=(center-half)/10000,high=(center+half)/10000;
+  const label=high<=trial(0).limit?'Fires':low>trial(0).limit?'Below threshold':'Could go either way';
+  byId('precisionResult').textContent='Display '+(center/10000).toFixed(precision)+' ms · '+label;
+  byId('precisionRange').textContent=low.toFixed(precision+1)+' ≤ gap < '+high.toFixed(precision+1)+' ms';
+  byId('precisionWhy').textContent=label==='Could go either way'?
+   '13.860 ms fires and 13.864 ms stays below threshold. Both round to 13.86 ms. Try 0.001 ms to distinguish them.':
+   'Every gap in this interval is '+(label==='Fires'?'below':'above')+' the cutoff of about 13.86294 ms.';
+ }
+ for(const button of buttons)button.onclick=()=>{
+  precision=Number(button.dataset.precision);
+  for(const item of buttons)item.setAttribute('aria-pressed',String(item===button));
+  precisionReport();
+ };
  function updatePair(){
   const x=+a.value,y=+b.value,g=y-x,hit=trial(g/100).fires;
   for(const [el,id] of [[a,'firstTime'],[b,'secondTime']]){
@@ -190,6 +227,7 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
   }
   for(const btn of pairs)btn.setAttribute('aria-pressed',x===96 && y===+btn.dataset.pair);
   const rounded=t=>observe(t,10).report.toFixed(1);
+  precisionReport();
   intersect(x,y,hit);
   byId('pairBox').classList.toggle('mixed',!hit);
   byId('pairResult').textContent=(g/100).toFixed(2)+' ms · '+(hit?'Fires':'Below threshold');
