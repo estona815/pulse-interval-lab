@@ -175,6 +175,12 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <div class="box"><small id="knownGap"></small><strong id="knownDecision"></strong>
 <small id="shownGap"></small><strong id="shownDecision"></strong></div>
 <p id="limitation"></p></div>
+<details id="witnesses" hidden>
+<summary>Change one variable at a time</summary>
+<p>Every row gives the rounded display above. These are possible inputs inside the bounds, not the exact slider settings. Compare each peak with 6 mV.</p>
+<div id="matched" aria-live="polite" style="overflow-wrap:anywhere"></div>
+<small>Each comparison uses a cutoff inside the display interval or varies the cutoff across a fixed gap. These examples test what is possible. The extra digits are calculated, not measured.</small>
+</details>
 <small>For every allowed τ, compare the gap with τ × ln 2. A firm answer must hold across the full range. These bounds are illustrative and carry no probabilities.</small>
 </section>
 <p id="pairCount"></p>
@@ -236,12 +242,39 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
  let precision=2;
  const buttons=document.querySelectorAll('[data-precision]');
  byId('tauWidth').onchange=precisionReport;
+ function showExamples(low,high,fast,slow,ambiguous){
+  const box=byId('witnesses'),list=byId('matched');
+  list.replaceChildren();
+  box.hidden=!ambiguous;
+  if(!ambiguous)return;
+  // Use the middle of the overlap, not a rounded cutoff at a boundary.
+  const center=(Math.max(low,trial(0,fast).limit)+Math.min(high,trial(0,slow).limit))/2;
+  const six=x=>Number(x.toFixed(6));
+  function example(title,pairs){
+   const panel=document.createElement('div');
+   panel.className='box';
+   panel.style.marginBottom='10px';
+   const heading=document.createElement('strong');
+   heading.textContent=title;
+   panel.append(heading);
+   for(const [gap,tau] of pairs){
+    const result=trial(gap,tau),line=document.createElement('p');
+    line.textContent='Gap '+gap.toFixed(6)+' ms · τ '+tau.toFixed(6)+' ms → '+result.peak.toFixed(8)+' mV · '+(result.fires?'Fires':'Below threshold');
+    panel.append(line);
+   }
+   list.append(panel);
+  }
+  const fixedTau=six(center/Math.LN2);
+  example('Hold τ fixed. Change the gap.',[[six(low),fixedTau],[six(high-0.000001),fixedTau]]);
+  if(fast!==slow)example('Hold the gap fixed. Change τ.',[[six(center),slow],[six(center),fast]]);
+ }
  function rangeLab(g,low,high){
   const width=Number(byId('tauWidth').value);
   const slow=(2000+width)/100,fast=(2000-width)/100;
   const min=trial(0,fast).limit,max=trial(0,slow).limit;
   const classify=(lo,hi)=>hi<=min?'Fires':lo>max?'Below threshold':'Could go either way';
   const exact=classify(g,g),shown=classify(low,high);
+  showExamples(low,high,fast,slow,shown==='Could go either way');
   byId('boundsTau').textContent='τ from '+fast.toFixed(2)+' to '+slow.toFixed(2)+' ms. The cutoff ranges from about '+min.toFixed(6)+' to '+max.toFixed(6)+' ms.';
   byId('knownGap').textContent='Exact gap · '+g.toFixed(2)+' ms';
   byId('knownDecision').textContent=exact;
