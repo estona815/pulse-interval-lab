@@ -3,6 +3,7 @@ function draw(){
  const t=+el('gap').value,u=+el('unit').value,g=t/100,r=observe(t,u),v=trial(g),mixed=r.label.startsWith('Could');
  const say=f=>f?'Fires':'Below threshold';
  const ms=x=>x.toFixed(u===100?0:1)+' ms';
+ if(!returnLab.hidden)comparePrediction();
  el('value').textContent=g.toFixed(2)+' ms';
 
  el('actual').textContent=g.toFixed(2)+' ms · '+say(v.fires);
@@ -52,6 +53,30 @@ function draw(){
  <text x="14" y="103">${a.toFixed(2)} ms</text><text x="546" text-anchor="end" y="103">${z.toFixed(2)} ms</text>
  <text x="280" y="127" text-anchor="middle">● Exact gap　 ▭ Possible gaps</text></g>`;
 }
+const returnLab=document.createElement('section');
+returnLab.hidden=true;
+const comparison=document.createElement('p');
+comparison.setAttribute('role','status');
+const resume=document.createElement('button');
+resume.id='resume';
+returnLab.append(comparison,resume);
+el('gap').after(returnLab);
+function comparePrediction(){
+ const [ticks,unit]=cards[turn];
+ const original=observe(ticks,unit).report;
+ const selected=+el('gap').value;
+ const current=observe(selected,unit);
+ const format=n=>n.toFixed(unit===100?0:1)+' ms';
+ comparison.textContent='Prediction '+(turn+1)+' used '+format(original)+' at '+unit/100+' ms resolution. '+
+   'At that resolution, '+(selected/100).toFixed(2)+' ms reads '+format(current.report)+
+   (current.report===original?' and fits the original display.':' and falls outside the original display.')+
+   (current.actual?' The model fires.':' The model stays below threshold.');
+}
+resume.onclick=()=>{
+ returnLab.hidden=true;
+ el('quiz').showModal();
+ el('more').focus();
+};
 el('gap').oninput=el('unit').onchange=draw;
 for(const b of document.querySelectorAll('button[data-t]'))b.onclick=()=>{el('gap').value=b.dataset.t;if(['1385','1394'].includes(b.dataset.t))el('unit').value='10';draw()};
 draw();
@@ -90,11 +115,13 @@ function card(){
  el('quiz').scrollTop=0;
  choices[0].focus();
 }
-el('practice').onclick=()=>{turn=0;el('quiz').showModal();card()};
+el('practice').onclick=()=>{returnLab.hidden=true;turn=0;el('quiz').showModal();card()};
 el('more').onclick=()=>{turn=(turn+1)%cards.length;card()};
 el('exit').onclick=()=>el('quiz').close();
 el('explore').onclick=()=>{
  const [t,u]=cards[turn];
+ resume.textContent='Return to prediction '+(turn+1)+' / '+cards.length;
+ returnLab.hidden=false;
  el('unit').value=u;el('gap').value=t;draw();el('quiz').close();
  el('gap').focus();
 };
