@@ -84,8 +84,69 @@ draw();
 // Same displayed magnitude, different precision, then two transfer tasks.
 const cards=[[1400,100],[1400,10],[1380,10],[1390,10]];
 const choices=Array.from(el('choices').children);
+// Only the current four predictions are kept, in memory, until the next round.
+const roundAnswers=[];
+const recap=document.createElement('dialog');
+recap.id='recap';
+recap.setAttribute('aria-labelledby','recapTitle');
+const review=document.createElement('button');
+review.id='compareAnswers';
+review.hidden=true;
+review.textContent='Review';
+el('more').parentElement.append(review);
+const reviewStyle=document.createElement('style');
+reviewStyle.textContent=`
+#quiz .row:has(#compareAnswers:not([hidden])){gap:4px}
+#quiz .row:has(#compareAnswers:not([hidden])) button{padding:6px;font-size:13px}
+#recap{max-height:92dvh;overflow:auto;line-height:1.45}
+`;
+document.head.append(reviewStyle);
+document.body.append(recap);
+const addLine=(host,tag,words)=>{
+ const node=document.createElement(tag);
+ node.textContent=words;
+ host.append(node);
+ return node;
+};
+review.onclick=()=>{
+ if(roundAnswers.length!==cards.length)return;
+ recap.replaceChildren();
+ const heading=addLine(recap,'h2','What changed between 14 and 14.0?');
+ heading.id='recapTitle';
+ heading.tabIndex=-1;
+ heading.style.margin='0 0 8px';
+ const same=roundAnswers[0]===roundAnswers[1];
+ addLine(recap,'p',(same?'You chose the same answer for both. ':'You chose different answers. ')+
+  'At 14 ms the possible gaps cross the firing cutoff. At 14.0 ms even the shortest gap is above it. The last digit tells us the clock resolution here.');
+ const close=addLine(recap,'button','Back to prediction 4');
+ close.id='closeRecap';
+ close.onclick=()=>recap.close();
+ const labels=['Fires','Below threshold','Either outcome'];
+ cards.forEach(([tick,unit],i)=>{
+  const r=observe(tick,unit);
+  const expected=['Fires','Below threshold','Could go either way'].indexOf(r.label);
+  const ok=roundAnswers[i]===expected;
+  const box=document.createElement('div');
+  box.style.cssText='border-left:4px solid '+(ok?'#12635b':'#a65621')+';padding:8px 12px;margin:12px 0;background:white;line-height:1.45';
+  box.dataset.correct=String(ok);
+  addLine(box,'strong',r.report.toFixed(unit===100?0:1)+' ms · '+(ok?'Correct':'Revisit'));
+  addLine(box,'div',r.low.toFixed(2)+' ≤ gap < '+r.high.toFixed(2)+' ms');
+  addLine(box,'div','You chose: '+labels[roundAnswers[i]]);
+  if(!ok)addLine(box,'div','Model: '+labels[expected]);
+  recap.append(box);
+ });
+ addLine(recap,'p','Compare the last two ranges with the 13.86294 ms cutoff. One ends before it. The other crosses it. A new round clears these answers.');
+ const done=addLine(recap,'button','Return to prediction 4');
+ done.onclick=()=>recap.close();
+ recap.showModal();
+ heading.focus();recap.scrollTop=0;
+};
+recap.onclose=()=>{if(el('quiz').open&&!review.hidden&&!recap.open)review.focus()};
+
 let turn=0;
 function card(){
+ review.hidden=true;
+ if(turn===0){roundAnswers.length=0;recap.replaceChildren()}
  const [ticks,u]=cards[turn];
  const r=observe(ticks,u);
  el('progress').textContent='Prediction '+(turn+1)+' / '+cards.length;
@@ -98,6 +159,8 @@ function card(){
   b.removeAttribute('aria-pressed');
   b.onclick=()=>{
    const correct=['Fires','Below threshold','Could go either way'].indexOf(r.label);
+   roundAnswers[turn]=i;
+   review.hidden=turn!==cards.length-1;
    choices.forEach(c=>c.disabled=true);
    b.setAttribute('aria-pressed','true');
    const note=el('explain');
