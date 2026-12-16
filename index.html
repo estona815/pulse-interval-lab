@@ -163,11 +163,25 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <p id="precisionRange"></p><p id="precisionWhy"></p>
 </div>
 </section>
+<section id="rangeLab" aria-labelledby="rangeTitle" style="padding:14px;border:1px solid #aac9ca;border-radius:14px;background:white;color:#17344a">
+<h3 id="rangeTitle">Would a perfect clock settle it?</h3>
+<p>Use the same pair and direct display above. Now let the decay time constant τ vary around 20 ms. A longer τ keeps more of the first pulse. Other panels keep their own settings.</p>
+<label for="tauWidth">Assumed uncertainty in τ</label>
+<select id="tauWidth" autocomplete="off" style="font:inherit;padding:8px;max-width:100%;color:inherit;background:white">
+<option value="0">None</option><option selected value="1">±0.01 ms</option><option value="2">±0.02 ms</option><option value="10">±0.10 ms</option>
+</select>
+<div role="status" aria-atomic="true">
+<p id="boundsTau"></p>
+<div class="box"><small id="knownGap"></small><strong id="knownDecision"></strong>
+<small id="shownGap"></small><strong id="shownDecision"></strong></div>
+<p id="limitation"></p></div>
+<small>For every allowed τ, compare the gap with τ × ln 2. A firm answer must hold across the full range. These bounds are illustrative and carry no probabilities.</small>
+</section>
 <p id="pairCount"></p>
 </article></details>
 <details id="zoom"><summary>Between ticks · Can all ten settings fire and still leave doubt?</summary>
 <article>
-<p>Keep the reading at <b>13.9 ms</b>. Only this experiment changes the decay time constant τ. The main lab stays at 20 ms.</p>
+<p>Keep the reading at <b>13.9 ms</b>. This experiment sets a specific decay time constant τ. The main lab stays at 20 ms.</p>
 <div class="row" role="group" aria-label="Decay time constant"><button data-tau="20.12">τ 20.12 ms</button><button data-tau="20.13">τ 20.13 ms</button></div>
 <div aria-live="polite"><div class="grid"><div class="box"><small>0.01 ms slider</small><strong id="sample"></strong></div><div class="box" id="band"><small>Continuous interval</small><strong id="continuous"></strong></div></div>
 <b>Zoom into the last 0.01 ms</b>
@@ -221,11 +235,29 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
  byId('settled').onclick=()=>{a.value=100;b.value=1480;updatePair()};
  let precision=2;
  const buttons=document.querySelectorAll('[data-precision]');
+ byId('tauWidth').onchange=precisionReport;
+ function rangeLab(g,low,high){
+  const width=Number(byId('tauWidth').value);
+  const slow=(2000+width)/100,fast=(2000-width)/100;
+  const min=trial(0,fast).limit,max=trial(0,slow).limit;
+  const classify=(lo,hi)=>hi<=min?'Fires':lo>max?'Below threshold':'Could go either way';
+  const exact=classify(g,g),shown=classify(low,high);
+  byId('boundsTau').textContent='τ from '+fast.toFixed(2)+' to '+slow.toFixed(2)+' ms. The cutoff ranges from about '+min.toFixed(6)+' to '+max.toFixed(6)+' ms.';
+  byId('knownGap').textContent='Exact gap · '+g.toFixed(2)+' ms';
+  byId('knownDecision').textContent=exact;
+  byId('shownGap').textContent='Rounded display · '+g.toFixed(precision)+' ms';
+  byId('shownDecision').textContent=shown;
+  byId('limitation').textContent=exact==='Could go either way'?
+   'Even with exact timing, τ = '+fast.toFixed(2)+' ms stays below threshold and τ = '+slow.toFixed(2)+' ms fires. A finer clock alone cannot decide.':
+   shown==='Could go either way'?'Knowing this exact gap would settle the result. The display still allows both outcomes.':
+   'The result holds for every allowed gap and time constant.';
+ }
  function precisionReport(){
   // Endpoints in 0.0001 ms units. Slider gaps are exact hundredths.
   const center=(+b.value-Number(a.value))*100;
   const half=precision===2?50:5;
   const low=(center-half)/10000,high=(center+half)/10000;
+  rangeLab(center/10000,low,high);
   const label=high<=trial(0).limit?'Fires':low>trial(0).limit?'Below threshold':'Could go either way';
   byId('precisionResult').textContent='Display '+(center/10000).toFixed(precision)+' ms · '+label;
   byId('precisionRange').textContent=low.toFixed(precision+1)+' ≤ gap < '+high.toFixed(precision+1)+' ms';
