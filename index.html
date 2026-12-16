@@ -66,6 +66,12 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 #precisionTest button{margin:3px 0}
 #precisionTest [aria-pressed=true]{background:#17344a;color:white}
 #precisionResult{display:block;margin-top:12px}
+#density{padding:14px;background:#fff;border:1px solid #bbcfc9;border-radius:12px;margin-top:12px}
+#densityBars article{margin:12px 0;font-variant-numeric:tabular-nums;line-height:1.5}
+#densityBars .track{height:12px;background:#dcdfed;border-radius:4px;overflow:hidden;position:relative;margin:4px 0}
+#densityBars .track:after{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed #152a38}
+#densityBars .track span{display:block;height:100%;background:#308d7a}
+#densityBars p{margin:2px 0;font-size:14px}
 </style></head><body><main>
 <header><b>Pulse Interval Lab</b>
 <button id="practice">Predict from the readout →</button>
@@ -150,6 +156,17 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <button id="settled" type="button">Try a direct 13.8 ms</button>
 <p id="jointRange"></p>
 <small>Counts refer to these 100 slider pairs. The interval includes times between ticks. Neither gives a probability.</small>
+<details id="density">
+<summary>Can a finer grid flip the majority?</summary>
+<p>Keep both timestamp displays and the direct gap reading. Predict whether most matching pairs will still fire when each time step gets ten times smaller.</p>
+<p id="densityTitle"></p>
+<small>Green shows the share that fires. The dashed line marks half. All three grids use the same model with τ = 20 ms.</small>
+<div id="densityBars"></div>
+<p role="status" id="densityVerdict"></p>
+<button type="button" id="toggleDensity"></button>
+<p>Each grid starts at 0.95 and 14.75 ms and stops just before 1.05 and 14.85 ms. The clock still rounds to tenths. Many pairs have the same gap. A finer grid gives those gaps different counts.</p>
+<small>These fractions count selected grid points. There is no assumption about how often real times occur. The sliders and map above keep their original step.</small>
+</details>
 </div>
 <section id="precisionTest" aria-labelledby="precisionTitle">
 <h3 id="precisionTitle">What if the slider value were a rounded reading?</h3>
@@ -216,6 +233,47 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
   byId('map').append(tile);
   cells.push({first,last,tile,reading:observe(last-first,10).report,fire:trial((last-first)/100).fires});
  }
+ // A difference of k ticks occurs n - |k| times in the n by n grid.
+ // Compare integers at the half-tenth boundaries, including ties upward.
+ function gridCounts(report,scale){
+  const n=scale/10,center=138*n,target=Math.round(report*10)*n
+  let total=0,fired=0
+  for(let k=1-n;k<n;k++){
+   const gap=center+k
+   if(gap<target-n/2||gap>=target+n/2)continue
+   const count=n-Math.abs(k)
+   total+=count
+   if(trial(gap/scale).fires)fired+=count
+  }
+  return {total,fired}
+ }
+ function showDensity(report){
+  const bars=byId('densityBars')
+  if(bars.dataset.report===String(report))return
+  bars.dataset.report=String(report)
+  bars.replaceChildren()
+  byId('densityTitle').textContent='Timestamps 1.0 and 14.8 ms · Direct gap '+report.toFixed(1)+' ms'
+  const signs=[]
+  for(const scale of [100,1000,10000]){
+   const {total,fired}=gridCounts(report,scale)
+   signs.push(Math.sign(2*fired-total))
+   const row=document.createElement('article'),name=document.createElement('b')
+   const track=document.createElement('div'),fill=document.createElement('span'),counts=document.createElement('p')
+   name.textContent=(1/scale)+' ms steps · '+(fired*100/total).toFixed(2)+'% fire'
+   track.className='track'
+   track.setAttribute('aria-hidden','true')
+   fill.style.width=(100*fired/total)+'%'
+   track.append(fill)
+   counts.textContent=fired.toLocaleString('en-US')+' fire · '+(total-fired).toLocaleString('en-US')+' below threshold · '+total.toLocaleString('en-US')+' pairs'
+   row.append(name,track,counts);bars.append(row)
+  }
+  byId('densityVerdict').textContent=signs[0]!==signs[1]?
+   'The majority flips. Both outcomes remain possible on every grid. Counting more pairs did not measure the gap more precisely.':
+   'All matching pairs fire on all three grids. The continuous interval above also stays below the cutoff.'
+  const toggle=byId('toggleDensity')
+  toggle.textContent=report===13.9?'Compare with 13.8 ms':'Try 13.9 ms'
+  toggle.onclick=()=>{a.value=100;b.value=report===13.9?1480:1483;if(report!==13.9)a.value=96;updatePair()}
+ }
  function intersect(x,y,hit){
   const gap=observe(y-x,10);
   let count=0,yes=0,opposite=null;
@@ -230,6 +288,7 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
     opposite={first,last,distance:Math.abs(first-x)+Math.abs(last-y)};
   }
   const message='Direct '+gap.report.toFixed(1)+' ms · '+count+' pairs fit both reports. '+yes+' fire and '+(count-yes)+' stay below threshold.';
+  showDensity(gap.report);
   byId('matches').textContent=message;
   byId('map').setAttribute('aria-label',message+' Selected pair: '+(x/100).toFixed(2)+' and '+(y/100).toFixed(2)+' ms.');
   const low=Math.max(13.70,gap.low),high=Math.min(13.90,gap.high);
