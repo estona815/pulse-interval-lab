@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One display, two votes · Pulse Interval Lab</title>
+<style>
+body{max-width:900px;margin:auto;padding:4vw;background:#f5f6ef;color:#17362e;font:17px/1.48 system-ui}a{color:#155946}h1,b{font:normal clamp(34px,5vw,54px)/1.08 Georgia;letter-spacing:-.03em}h1{margin:26px 0 10px}main{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center;background:white;border:1px solid #c7d6cd;padding:3%;border-radius:16px}svg,input{display:block;width:100%;accent-color:#036450}input{height:32px;margin:4px 0 12px}button{background:#155946;color:white;border:none;border-radius:7px;padding:10px 13px;font:inherit;cursor:pointer}button+button{color:#155946;background:#e4efe9}b{display:block;margin-top:18px;color:#10604e;font-size:34px}small{font:600 13px monospace}summary{cursor:pointer;font-weight:bold}details{padding:18px 0;border-top:1px solid #a4bbb0}output{font-weight:bold}p{margin:8px 0 18px}@media(max-width:680px){main{display:block}svg{max-width:350px;margin:auto}}
+</style>
+<a href="index.html">← Pulse Interval Lab</a> · <small>SYNTHETIC MODEL</small>
+<h1>One display, two votes</h1>
+<p>The clock shows 1.0 and 14.8 ms. A separate gap display reads 13.9 ms. Most pairs on a 10 µs grid fire. What if the first grid starts just 5 µs later?</p>
+<main><svg viewBox="0 0 320 316" role="img" aria-label="Triangle of possible pairs. Dark circles fire. Hollow squares fall below threshold.">
+<path d="M48 258V28L278 258Z" fill="#a9e4cb" stroke="#176249"/>
+<path id="under" fill="#ffebd3" stroke="#98520c" stroke-dasharray="4 3"/>
+<g fill="#17362e" font-family="system-ui" font-size="13"><text x="48" y="15">v · µs before 14.85 ms</text><text x="23" y="34">50</text><text x="30" y="262">0</text><text x="45" y="277">0</text><text x="270" y="277">50</text><text x="105" y="301">u · µs after 0.95 ms</text>
+<circle cx="172" cy="52" r="6" fill="#075b43"/><text x="186" y="56">Fires</text><rect x="167" y="70" width="10" height="10" fill="white" stroke="#934409" stroke-width="2"/><text x="186" y="80">Below</text></g>
+<g id="dots"></g></svg>
+<section><label for="shift">First grid offset · <output id="value"></output></label>
+<input type="range" id="shift" min="0" max="9" value="0">
+<button id="example">Try +5 µs</button> <button id="reset">Reset</button>
+<div role="status"><b id="count"></b><p id="vote"></p></div>
+<small>CONTINUOUS AREA</small><p>Green covers <strong id="area"></strong> of the triangle at every offset. The dots move. The boundary stays fixed.</p></section></main>
+<p>Both outcomes fit the readings. The vote depends on how we sample possible times. Neither the count nor the area measures a real firing probability.</p>
+<details><summary>Why does the triangle stay fixed?</summary>
+<p>Round to the nearest 0.1 ms, with ties upward. The first time is in [0.95, 1.05) ms and the second in [14.75, 14.85) ms. In microseconds, the gap is 13,900 − u − v. The direct display requires at least 13,850 µs, leaving 0 &lt; u + v ≤ 50 with u ≥ 0 and v &gt; 0. The bottom edge is excluded.</p>
+<p>The model fires when 4 + 4 exp(−gap / 20,000) ≥ 6. The cutoff line is u + v = 13,900 − 20,000 ln 2 ≈ 37.0564 µs. Points on the line fire. By similar triangles, the green fraction under equal area weighting is 1 − (37.0564 / 50)² ≈ 45.07%.</p>
+<p>At zero offset, the diagonals at sums 10 through 50 hold 1, 2, 3, 4 and 5 pairs. The last two fire. At +5 µs the sums become 15, 25, 35 and 45. Only the last diagonal fires. The second grid always starts at 14.75 ms.</p></details>
+<script>
+const el=id=>document.getElementById(id),cut=13900-20000*Math.log(2),side=cut*4.6;
+el('under').setAttribute('d','M48 258v-'+side+'l'+side+' '+side+'Z');
+el('area').textContent=(100*(1-(cut/50)**2)).toFixed(2)+'%';
+function draw(){
+ const k=Number(el('shift').value);let total=0,hit=0,marks='';
+ for(let u=k;u<50;u+=10)for(let v=10;v<=50-u;v+=10){
+ const yes=u+v>=cut;total++;hit+=Number(yes);
+ marks+='<g transform="translate('+(48+4.6*u)+' '+(258-4.6*v)+')"><title>u = '+u+', v = '+v+' µs</title>'+(yes?'<circle r="6" fill="#075b43"/>':'<rect x="-5" y="-5" width="10" height="10" fill="white" stroke="#934409" stroke-width="2"/>')+'</g>';
+ }
+ el('dots').innerHTML=marks;el('value').textContent=k+' µs';el('count').textContent=hit+' of '+total+' fire';
+ el('vote').textContent=(hit*100/total).toFixed(0)+'% · '+(2*hit>total?'Most fire.':'Most stay below threshold.');
+}
+el('shift').oninput=draw;el('example').onclick=()=>{el('shift').value=5;draw()};el('reset').onclick=()=>{el('shift').value=0;draw()};draw()
+</script></html>
