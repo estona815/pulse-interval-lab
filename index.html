@@ -101,6 +101,26 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
 <small>Counts use the 0.01 ms slider grid. They are not probabilities.</small></section>
 <div class="row edge"><b>Try C and D · Both switch to 0.1 ms</b>
 <div><button data-t="1385">C · 13.85 ms</button> <button data-t="1394">D · 13.94 ms</button></div></div></article>
+<details id="reporting"><summary>Same display · Did the clock round or drop digits?</summary>
+<article>
+<p>Imagine a saved gap with one decimal place and no note about how it was recorded. Keep the model fixed. Its cutoff is about 13.86294 ms.</p>
+<label>Saved gap <select autocomplete="off" id="savedGap">
+<option value="137">13.7 ms</option><option value="138" selected>13.8 ms</option>
+<option value="139">13.9 ms</option><option value="140">14.0 ms</option>
+</select></label>
+<div aria-live="polite" aria-atomic="true">
+<div class="grid">
+<div class="box" id="nearestBox"><small>Round to nearest · ties up</small><strong id="nearState"></strong><span id="nearBand"></span></div>
+<div class="box" id="dropBox"><small>Drop later digits</small><strong id="dropState"></strong><span id="dropBand"></span></div>
+</div>
+<p id="eitherRule"></p>
+</div>
+<label for="tryGap">Test a possible exact gap</label>
+<input type="range" id="tryGap" min="13750" max="13899" value="13870" step="1">
+<div class="row"><button type="button" id="lastYes">Last firing tick</button><button type="button" id="firstNo">First nonfiring tick</button></div>
+<p id="savedCheck" role="status"></p>
+<small>Ticks are 0.001 ms apart. The bands include all values between ticks. This comparison does not change the main lab.</small>
+</article></details>
 <details id="clocks"><summary>Two timestamps · Does 13.8 ms always mean firing?</summary>
 <article>
 <p>In this separate experiment, the clock rounds to the nearest 0.1 ms, with ties up. The model cutoff stays at 13.86294… ms.</p>
@@ -241,4 +261,40 @@ dialog button:disabled:not([aria-pressed=true]){background:white;color:inherit}
  byId('pairCount').textContent=misses+' of 100 slider pairs fall below threshold. Calling all 100 firing based on 13.8 ms alone would miss these cases. This count describes the grid, not a probability.';
  updatePair();
 })();
+
+;(()=>{
+ const el=id=>document.getElementById(id)
+ const gap=el('tryGap'), display=el('savedGap')
+ const last=Math.floor(trial(0).limit*1000)
+ const ms=x=>(x/1000).toFixed(3)+' ms'
+ function inspect(){
+  const x=Number(gap.value), d=Number(display.value)
+  const rounded=Math.floor((x+50)/100), dropped=Math.floor(x/100)
+  const show=v=>(v/10).toFixed(1)+' ms'+(v===d?' (matches)':' (different)')
+  gap.setAttribute('aria-valuetext',ms(x))
+  el('savedCheck').textContent=ms(x)+(trial(x/1000).fires?' fires. ':' stays below threshold. ')+
+   'Rounded → '+show(rounded)+'. Dropped → '+show(dropped)+'.'
+ }
+ function update(){
+  const center=Number(display.value)*100
+  const outcome=(a,b)=>b/1000<=trial(0).limit?'Fires':a/1000>trial(0).limit?'Below threshold':'Could go either way'
+  for(const [key,id,a] of [['near','nearestBox',center-50],['drop','dropBox',center]]){
+   const label=outcome(a,a+100)
+   el(key+'State').textContent=label
+   el(key+'Band').textContent=(a/1000).toFixed(2)+' ≤ gap < '+((a+100)/1000).toFixed(2)+' ms'
+   el(id).classList.toggle('mixed',label==='Could go either way')
+  }
+  el('eitherRule').textContent='If the reporting rule is unknown · '+outcome(center-50,center+100)+'.'
+  gap.min=center-50;gap.max=center+99
+  const available=last>=center-50&&last+1<=center+99
+  el('lastYes').hidden=el('firstNo').hidden=!available
+  gap.value=available?last+1:center
+  inspect()
+ }
+ display.onchange=update
+ gap.oninput=inspect
+ el('lastYes').onclick=()=>{gap.value=last;inspect()}
+ el('firstNo').onclick=()=>{gap.value=last+1;inspect()}
+ update()
+})()
 </script></body></html>
